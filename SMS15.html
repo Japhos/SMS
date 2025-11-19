@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>School Management System - NYAMBUNWA ACADEMY</title>
+<style>
+body { font-family: 'Segoe UI', Arial, sans-serif; margin:0; padding:0; background:#f4fdf4; color:#333; }
+header { background:#006400; color:white; padding:20px; text-align:center; }
+header h1 { margin:0; font-size:28px; }
+header p { margin:5px 0 0; font-size:14px; }
+
+.container { display:none; padding:20px; max-width:900px; margin:auto; }
+.active { display:block; }
+
+.navbar { display:flex; flex-wrap:wrap; justify-content:center; background:#228b22; padding:10px; border-radius:8px; margin-bottom:15px; }
+.navbar button { flex:1 1 120px; margin:5px; padding:10px; background:#32cd32; border:none; border-radius:6px; color:white; font-weight:bold; cursor:pointer; transition:0.3s; }
+.navbar button:hover { background:#006400; }
+
+input, select { padding:10px; margin:5px 0 15px 0; width:100%; box-sizing:border-box; border:1px solid #ccc; border-radius:6px; font-size:14px; }
+button { padding:10px 18px; border-radius:6px; font-weight:bold; font-size:14px; cursor:pointer; transition:0.3s; }
+
+h2 { border-bottom:3px solid #006400; padding-bottom:5px; margin-bottom:15px; color:#006400; }
+
+table { width:100%; border-collapse:collapse; margin-top:10px; }
+th, td { border:1px solid #006400; padding:10px; text-align:left; font-size:14px; }
+th { background:#228b22; color:white; }
+tr:nth-child(even){ background:#e8f5e9; }
+
+.report { max-width:800px; margin:20px auto; background:white; padding:25px; border:2px solid #006400; border-radius:12px; box-shadow:0 4px 10px rgba(0,0,0,0.1); }
+.report-header { text-align:center; border-bottom:3px solid #006400; margin-bottom:15px; padding-bottom:10px; }
+.report-header h2 { margin:0; color:#006400; font-size:24px; }
+.report-header h3 { margin:5px 0 0; font-size:20px; color:#228b22; }
+
+.report table { width:100%; border-collapse:collapse; margin-top:15px; }
+.report th, .report td { border:1px solid #006400; padding:10px; font-size:14px; text-align:center; }
+.report th { background:#228b22; color:white; }
+
+.signature { display:flex; justify-content:space-between; margin-top:25px; }
+.signature div { text-align:center; width:45%; border-top:1px solid #333; padding-top:10px; font-weight:bold; }
+
+.print-btn { display:block; margin:20px auto 0; background:#006400; color:white; padding:10px 20px; font-weight:bold; border-radius:6px; cursor:pointer; transition:0.3s; }
+.print-btn:hover { background:#228b22; }
+
+.card { background:white; padding:20px; border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,0.1); max-width:500px; margin:auto; }
+.card h2 { color:#006400; border-bottom:3px solid #006400; padding-bottom:5px; }
+.card button { background:#006400; color:white; width:100%; margin-top:10px; }
+
+@media print { 
+  .print-btn, #navBar, button, header { display:none; } 
+  body { background:white; } 
+  .report { border:none; box-shadow:none; } 
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>NYAMBUNWA ACADEMY</h1>
+  <p>P.O BOX 742-40200, KISII, KENYA</p>
+</header>
+
+<div id="loginPage" class="container active">
+  <h2>Login</h2>
+  <label>Username:</label><input type="text" id="username">
+  <label>Password:</label><input type="password" id="password">
+  <label>Role:</label>
+  <select id="role">
+    <option value="admin">Admin</option>
+    <option value="teacher">Teacher</option>
+    <option value="student">Student</option>
+    <option value="accountant">Accountant</option>
+  </select>
+  <button onclick="login()">Login</button>
+</div>
+
+<div id="dashboard" class="container">
+  <div class="navbar" id="navBar"></div>
+  <div id="contentArea"></div>
+  <button onclick="logout()">Logout</button>
+</div>
+
+<script>
+// =====================
+// Users & Login
+// =====================
+const users = [
+  { username:'admin', password:'1234', role:'admin' },
+  { username:'teacher', password:'1234', role:'teacher' },
+  { username:'student', password:'1234', role:'student' },
+  { username:'accountant', password:'1234', role:'accountant' }
+];
+let currentUser = null;
+
+function login() {
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value.trim();
+  const role = document.getElementById('role').value;
+  const found = users.find(u=>u.username===username && u.password===password && u.role===role);
+  if(found){ currentUser = found;
+    document.getElementById('loginPage').classList.remove('active');
+    document.getElementById('dashboard').classList.add('active');
+    loadDashboard();
+  }else{ alert('Invalid credentials'); }
+}
+
+function logout(){ currentUser=null;
+  document.getElementById('dashboard').classList.remove('active');
+  document.getElementById('loginPage').classList.add('active');
+}
+
+// =====================
+// Dashboard Navigation
+// =====================
+function loadDashboard(){
+  const navBar=document.getElementById('navBar');
+  const content=document.getElementById('contentArea');
+  navBar.innerHTML=''; content.innerHTML='';
+  if(currentUser.role==='admin'){
+    navBar.innerHTML=`
+      <button onclick="showAdmissions()">Admissions</button>
+      <button onclick="viewStudents()">View Students</button>
+      <button onclick="manageClasses()">Manage Classes</button>
+      <button onclick="generateReport()">Generate Report</button>
+    `;
+  }else if(currentUser.role==='teacher'){
+    navBar.innerHTML=`
+      <button onclick="addMarks()">Enter Marks</button>
+      <button onclick="viewMarks()">View Marks</button>
+      <button onclick="generateReport()">Generate Report</button>
+    `;
+  }else if(currentUser.role==='student'){
+    navBar.innerHTML=`
+      <button onclick="viewMyMarks()">My Marks</button>
+      <button onclick="viewMyFees()">My Fees</button>
+    `;
+  }else if(currentUser.role==='accountant'){
+    navBar.innerHTML=`
+      <button onclick="recordFees()">Record Fees</button>
+      <button onclick="viewFees()">View Fees</button>
+    `;
+  }
+}
+
+// =====================
+// Admin: Manage Classes
+// =====================
+function manageClasses(){
+  const content=document.getElementById('contentArea');
+  let classes = JSON.parse(localStorage.getItem('classes') || '["Form 1","Form 2","Form 3","Form 4"]');
+  let table=`<h2>Manage Classes</h2>
+    <div class="card">
+      <label>New Class:</label>
+      <input id="newClass" placeholder="Enter class name">
+      <button onclick="addClass()">Add Class</button>
+    </div>
+
+    <div style="margin:15px 0; display:flex; gap:10px; flex-wrap:wrap;">
+      <button onclick="document.getElementById('importClassesFile').click()">Import Classes</button>
+      <input type="file" id="importClassesFile" style="display:none" onchange="importClasses(event)">
+      <button onclick="exportClasses()">Export Classes</button>
+      <button onclick="printTable('classesTable', 'Classes List')">Print</button>
+    </div>
+
+    <table id="classesTable">
+      <tr><th>Class Name</th><th>Actions</th></tr>
+      ${classes.map((c,i)=>`<tr>
+        <td>${c}</td>
+        <td>
+          <button onclick="editClass(${i})">Edit</button>
+          <button onclick="deleteClass(${i})">Delete</button>
+        </td>
+      </tr>`).join('')}
+    </table>
+  `;
+  content.innerHTML=table;
+}
+
+function addClass(){
+  let classes = JSON.parse(localStorage.getItem('classes') || '["Form 1","Form 2","Form 3","Form 4"]');
+  const newClass=document.getElementById('newClass').value.trim();
+  if(!newClass) return alert('Enter a class name');
+  if(classes.includes(newClass)) return alert('Class already exists');
+  classes.push(newClass);
+  localStorage.setItem('classes', JSON.stringify(classes));
+  alert('Class added!');
+  manageClasses();
+}
+
+function editClass(index){
+  let classes = JSON.parse(localStorage.getItem('classes') || '["Form 1","Form 2","Form 3","Form 4"]');
+  const newName=prompt('Edit class name:', classes[index]);
+  if(newName && !classes.includes(newName)){
+    classes[index]=newName.trim();
+    localStorage.setItem('classes', JSON.stringify(classes));
+    alert('Class updated!');
+    manageClasses();
+  }else if(classes.includes(newName)){
+    alert('Class already exists!');
+  }
+}
+
+function deleteClass(index){
+  if(!confirm('Delete this class?')) return;
+  let classes = JSON.parse(localStorage.getItem('classes') || '["Form 1","Form 2","Form 3","Form 4"]');
+  classes.splice(index,1);
+  localStorage.setItem('classes', JSON.stringify(classes));
+  manageClasses();
+}
+
+// =====================
+// Admin: Admissions
+// =====================
+function showAdmissions(){
+  const content=document.getElementById('contentArea');
+  const classes = JSON.parse(localStorage.getItem('classes') || '["Form 1","Form 2","Form 3","Form 4"]');
+  const classOptions = classes.map(c => `<option value="${c}">${c}</option>`).join('');
+  content.innerHTML=`
+    <div class="card">
+      <h2>Student Admission</h2>
+      <label>Name:</label><input id="stuName" placeholder="Enter student name">
+      <label>Reg No:</label><input id="stuReg" placeholder="Enter registration number">
+      <label>Year of Birth:</label><input id="stuYOB" type="number" placeholder="e.g., 2006">
+      <label>Parent's Phone:</label><input id="stuPhone" type="tel" placeholder="e.g., 07XXXXXXXX">
+      <label>Class:</label>
+      <select id="stuClass">${classOptions}</select>
+      <button onclick="saveStudent()">Save Student</button>
+    </div>
+  `;
+}
+
+// =====================
+// Save/Edit/Delete Students
+// =====================
+function saveStudent(){
+  let students=JSON.parse(localStorage.getItem('students')||'[]');
+  const name=document.getElementById('stuName').value.trim();
+  const reg=document.getElementById('stuReg').value.trim();
+  const yob=document.getElementById('stuYOB').value.trim();
+  const phone=document.getElementById('stuPhone').value.trim();
+  const className=document.getElementById('stuClass').value;
+
+  if(!name||!reg||!yob||!phone||!className) return alert('Please fill all fields');
+  if(students.find(s=>s.reg===reg)) return alert('Registration number already exists!');
+
+  students.push({name, reg, yob, phone, className});
+  localStorage.setItem('students', JSON.stringify(students));
+  alert('Student saved successfully!');
+  showAdmissions();
+}
+
+function viewStudents(){
+  const content=document.getElementById('contentArea');
+  const students=JSON.parse(localStorage.getItem('students')||'[]');
+  
+  // Header + search + controls
+  let html = `
+    <h2>All Students</h2>
+    <input id="searchBox" placeholder="Search by name or reg no..." oninput="filterStudents()" />
+    <div style="margin:15px 0; display:flex; gap:10px; flex-wrap:wrap;">
+      <button onclick="document.getElementById('importStudentsFile').click()">Import Students</button>
+      <input type="file" id="importStudentsFile" style="display:none" onchange="importStudents(event)">
+      <button onclick="exportStudents()">Export Students</button>
+      <button onclick="printTable('studentsTable', 'Student List')">Print</button>
+    </div>
+    <table id="studentsTable">
+      <tr><th>Name</th><th>Reg No</th><th>Year of Birth</th><th>Parent Phone</th><th>Class</th><th>Actions</th></tr>
+  `;
+
+  // Rows
+  students.forEach((s,i)=>{
+    html += `<tr>
+      <td>${escapeHtml(s.name)}</td>
+      <td>${escapeHtml(s.reg)}</td>
+      <td>${escapeHtml(s.yob||'')}</td>
+      <td>${escapeHtml(s.phone||'')}</td>
+      <td>${escapeHtml(s.className||'')}</td>
+      <td>
+        <button onclick="editStudent(${i})">Edit</button>
+        <button onclick="deleteStudent(${i})">Delete</button>
+      </td>
+    </tr>`;
+  });
+
+  html += `</table>`;
+
+  if(students.length===0){
+    html += '<p>No students found.</p>';
+  }
+
+  content.innerHTML = html;
+}
+
+// Simple HTML escape to avoid breaking the table when names contain < or &
+function escapeHtml(text){
+  if(!text && text!==0) return '';
+  return String(text).replace(/[&"'<>]/g, function(c){
+    return {'&':'&amp;','"':'&quot;',"'":'&#39;','<':'&lt;','>':'&gt;'}[c];
+  });
+}
+
+// Search filter function - works live as user types
+function filterStudents(){
+  const term = document.getElementById('searchBox').value.trim().toLowerCase();
+  const table = document.getElementById('studentsTable');
+  if(!table) return;
+  const rows = table.querySelectorAll('tr');
+  // skip header row (index 0)
+  for(let i=1;i<rows.length;i++){
+    const cells = rows[i].children;
+    const name = cells[0].textContent.toLowerCase();
+    const reg = cells[1].textContent.toLowerCase();
+    if(name.includes(term) || reg.includes(term)) rows[i].style.display = ''; else rows[i].style.display = 'none';
+  }
+}
+
+function editStudent(index){
+  let students=JSON.parse(localStorage.getItem('students')||'[]');
+  const s=students[index];
+  const classes = JSON.parse(localStorage.getItem('classes') || '["Form 1","Form 2","Form 3","Form 4"]');
+  const classOptions = classes.map(c => `<option value="${c}" ${c===s.className?'selected':''}>${c}</option>`).join('');
+  const content=document.getElementById('contentArea');
+  content.innerHTML=`
+    <div class="card">
+      <h2>Edit Student</h2>
+      <label>Name:</label><input id="stuName" value="${escapeHtml(s.name)}">
+      <label>Reg No:</label><input id="stuReg" value="${escapeHtml(s.reg)}" disabled>
+      <label>Year of Birth:</label><input id="stuYOB" type="number" value="${escapeHtml(s.yob)}">
+      <label>Parent's Phone:</label><input id="stuPhone" type="tel" value="${escapeHtml(s.phone)}">
+      <label>Class:</label>
+      <select id="stuClass">${classOptions}</select>
+      <button onclick="updateStudent(${index})">Update Student</button>
+    </div>
+  `;
+}
+
+function updateStudent(index){
+  let students=JSON.parse(localStorage.getItem('students')||'[]');
+  const name=document.getElementById('stuName').value.trim();
+  const yob=document.getElementById('stuYOB').value.trim();
+  const phone=document.getElementById('stuPhone').value.trim();
+  const className=document.getElementById('stuClass').value;
+  if(!name||!yob||!phone||!className) return alert('Fill all fields');
+  students[index].name=name;
+  students[index].yob=yob;
+  students[index].phone=phone;
+  students[index].className=className;
+  localStorage.setItem('students', JSON.stringify(students));
+  alert('Student updated!');
+  viewStudents();
+}
+
+function deleteStudent(index){
+  if(!confirm('Are you sure?')) return;
+  let students=JSON.parse(localStorage.getItem('students')||'[]');
+  students.splice(index,1);
+  localStorage.setItem('students', JSON.stringify(students));
+  viewStudents();
+}
+
+// =====================
+// Teacher Marks
+// =====================
+function addMarks(){
+  const content=document.getElementById('contentArea');
+  const students=JSON.parse(localStorage.getItem('students')||'[]');
+  if(students.length===0){ content.innerHTML='<p>No students admitted.</p>'; return; }
+  let options=students.map(s=>`<option value="${s.reg}">${s.name} (${s.reg})</option>`).join('');
+  content.innerHTML=`
+    <div class="card">
+      <h2>Enter Marks</h2>
+      <label>Select Student:</label>
+      <select id="markReg">${options}</select>
+      <label>Subject:</label><input id="markSubj" placeholder="Enter subject">
+      <label>Marks:</label><input id="markValue" type="number" placeholder="0-100">
+      <button onclick="saveMark()">Save Mark</button>
+    </div>
+  `;
+}
+
+function saveMark(){
+  let marks=JSON.parse(localStorage.getItem('marks')||'[]');
+  const reg=document.getElementById('markReg').value;
+  const subj=document.getElementById('markSubj').value.trim();
+  const mark=document.getElementById('markValue').value.trim();
+  if(!subj||!mark) return alert('Fill all fields');
+  if(isNaN(mark)||mark<0||mark>100) return alert('Marks 0-100');
+  if(marks.find(m=>m.reg===reg && m.subj.toLowerCase()===subj.toLowerCase())) return alert('Mark exists!');
+  marks.push({reg, subj, mark});
+  localStorage.setItem('marks', JSON.stringify(marks));
+  alert('Mark saved!');
+  addMarks();
+}
+
+// View Marks
+function viewMarks(){
+  const content=document.getElementById('contentArea');
+  const marks = JSON.parse(localStorage.getItem('marks')||'[]');
+  const students = JSON.parse(localStorage.getItem('students')||'[]');
+
+  if(marks.length===0){
+    content.innerHTML=`
+      <h2>All Marks</h2>
+      <div style="margin:15px 0; display:flex; gap:10px; flex-wrap:wrap;">
+        <button onclick="document.getElementById('importMarksFile').click()">Import Marks</button>
+        <input type="file" id="importMarksFile" style="display:none" onchange="importMarks(event)">
+        <button onclick="exportMarks()">Export Marks</button>
+        <button onclick="printTable('marksTable', 'Marks List')">Print</button>
+      </div>
+      <p>No marks found.</p>
+    `;
+    return;
+  }
+
+  const regToName = {};
+  students.forEach(s => regToName[s.reg] = s.name);
+
+  let table = `<h2>All Marks</h2>
+    <div style="margin:15px 0; display:flex; gap:10px; flex-wrap:wrap;">
+      <button onclick="document.getElementById('importMarksFile').click()">Import Marks</button>
+      <input type="file" id="importMarksFile" style="display:none" onchange="importMarks(event)">
+      <button onclick="exportMarks()">Export Marks</button>
+      <button onclick="printTable('marksTable', 'Marks List')">Print</button>
+    </div>
+
+    <table id="marksTable">
+      <tr><th>Student Name</th><th>Reg No</th><th>Subject</th><th>Marks</th><th>Actions</th></tr>`;
+
+  marks.forEach((m, i) => {
+    table += `<tr>
+      <td>${escapeHtml(regToName[m.reg] || 'Unknown')}</td>
+      <td>${escapeHtml(m.reg)}</td>
+      <td>${escapeHtml(m.subj)}</td>
+      <td>${escapeHtml(m.mark)}</td>
+      <td>
+        <button onclick="editMark(${i})">Edit</button>
+        <button onclick="deleteMark(${i})">Delete</button>
+      </td>
+    </tr>`;
+  });
+
+  table += `</table>`;
+  content.innerHTML = table;
+}
+
+function editMark(index){
+  let marks = JSON.parse(localStorage.getItem('marks') || '[]');
+  const m = marks[index];
+  const content = document.getElementById('contentArea');
+  content.innerHTML = `
+    <div class="card">
+      <h2>Edit Mark</h2>
+      <label>Reg No:</label><input id="editMarkReg" value="${escapeHtml(m.reg)}" disabled>
+      <label>Subject:</label><input id="editMarkSubj" value="${escapeHtml(m.subj)}">
+      <label>Marks:</label><input id="editMarkValue" type="number" value="${escapeHtml(m.mark)}">
+      <button onclick="updateMark(${index})">Update Mark</button>
+    </div>
+  `;
+}
+
+function updateMark(index){
+  let marks = JSON.parse(localStorage.getItem('marks') || '[]');
+  const subj = document.getElementById('editMarkSubj').value.trim();
+  const mark = document.getElementById('editMarkValue').value.trim();
+  if(!subj||!mark) return alert('Fill all fields');
+  if(isNaN(mark)||mark<0||mark>100) return alert('Marks 0-100');
+  marks[index].subj = subj;
+  marks[index].mark = mark;
+  localStorage.setItem('marks', JSON.stringify(marks));
+  alert('Mark updated!');
+  viewMarks();
+}
+
+function deleteMark(index){
+  if(!confirm('Delete this mark?')) return;
+  let marks = JSON.parse(localStorage.getItem('marks') || '[]');
+  marks.splice(index,1);
+  localStorage.setItem('marks', JSON.stringify(marks));
+  viewMarks();
+}
+
+// =====================
+// Generate Report
+// =====================
+function generateReport(){
+  const content=document.getElementById('contentArea');
+  const students=JSON.parse(localStorage.getItem('students')||'[]');
+  if(students.length===0){ content.innerHTML='<p>No students.</p>'; return; }
+  let options=students.map(s=>`<option value="${s.reg}">${s.name} (${s.reg})</option>`).join('');
+  content.innerHTML=`
+    <div class="card">
+      <h2>Generate Report</h2>
+      <label>Select Student:</label>
+      <select id="reportReg">${options}</select>
+      <button onclick="showReport()">Show Report</button>
+    </div>
+  `;
+}
+
+function showReport(){
+  const reg=document.getElementById('reportReg').value;
+  const students=JSON.parse(localStorage.getItem('students')||'[]');
+  const marks=JSON.parse(localStorage.getItem('marks')||'[]');
+  const student=students.find(s=>s.reg===reg);
+  const stuMarks=marks.filter(m=>m.reg===reg);
+
+  if(stuMarks.length===0){ alert('No marks for this student!'); return; }
+
+  function remark(mark){
+    if(mark>=80) return 'Excellent';
+    if(mark>=70) return 'Very Good';
+    if(mark>=60) return 'Good';
+    if(mark>=50) return 'Pass';
+    return 'Fail';
+  }
+
+  const total=stuMarks.reduce((sum,m)=>sum+Number(m.mark),0);
+  const avg=(total/stuMarks.length).toFixed(2);
+  let generalRemark='';
+
+  if(avg>=80) generalRemark='Excellent Performance';
+  else if(avg>=70) generalRemark='Very Good Performance';
+  else if(avg>=60) generalRemark='Good Performance';
+  else if(avg>=50) generalRemark='Pass';
+  else generalRemark='Fail';
+
+  let rows=stuMarks.map(m=>`<tr><td>${escapeHtml(m.subj)}</td><td>${escapeHtml(m.mark)}</td><td>${escapeHtml(remark(m.mark))}</td></tr>`).join('');
+
+  const html=`<div class="report">
+    <div class="report-header">
+      <h2>NYAMBUNWA ACADEMY</h2>
+      <h3>P.O BOX 742-40200, KISII, KENYA</h3>
+      <p><strong>Student:</strong> ${escapeHtml(student.name)} | <strong>Reg No:</strong> ${escapeHtml(student.reg)} | <strong>Class:</strong> ${escapeHtml(student.className)}</p>
+    </div>
+    <table>
+      <tr><th>Subject</th><th>Marks</th><th>Remarks</th></tr>
+      ${rows}
+      <tr><th>Total</th><th>${total}</th><th>Average: ${avg}</th></tr>
+    </table>
+    <p><strong>General Remark:</strong> ${escapeHtml(generalRemark)}</p>
+    <div class="signature">
+      <div>Teacher</div>
+      <div>Principal</div>
+    </div>
+    <button class="print-btn" onclick="window.print()">Print Report</button>
+  </div>`;
+  document.getElementById('contentArea').innerHTML=html;
+}
+
+// Placeholder functions for student/accountant roles
+function viewMyMarks(){ document.getElementById('contentArea').innerHTML = '<p>My Marks - feature placeholder.</p>'; }
+function viewMyFees(){ document.getElementById('contentArea').innerHTML = '<p>My Fees - feature placeholder.</p>'; }
+function recordFees(){ document.getElementById('contentArea').innerHTML = '<p>Record Fees - feature placeholder.</p>'; }
+function viewFees(){ document.getElementById('contentArea').innerHTML = '<p>View Fees - feature placeholder.</p>'; }
+
+// ===============================================
+// EXCEL + PRINT FUNCTIONS (SheetJS used)
+// ===============================================
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+// EXPORT STUDENTS TO EXCEL
+function exportStudents(){
+  const students = JSON.parse(localStorage.getItem("students") || "[]");
+  if(students.length === 0) return alert("No data to export");
+  const out = students.map(s => ({
+    name: s.name || '',
+    reg: s.reg || '',
+    yob: s.yob || '',
+    phone: s.phone || '',
+    className: s.className || ''
+  }));
+  const worksheet = XLSX.utils.json_to_sheet(out);
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, "Students");
+  XLSX.writeFile(workbook, "students.xlsx");
+}
+
+// EXPORT MARKS
+function exportMarks(){
+  const marks = JSON.parse(localStorage.getItem('marks') || "[]");
+  if(marks.length === 0) return alert("No marks to export");
+  const out = marks.map(m => ({ reg: m.reg || '', subj: m.subj || '', mark: m.mark || '' }));
+  const worksheet = XLSX.utils.json_to_sheet(out);
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, "Marks");
+  XLSX.writeFile(workbook, "marks.xlsx");
+}
+
+// EXPORT CLASSES
+function exportClasses(){
+  const classes = JSON.parse(localStorage.getItem('classes') || '["Form 1","Form 2","Form 3","Form 4"]');
+  if(classes.length === 0) return alert("No classes to export");
+  const out = classes.map(c => ({ className: c }));
+  const worksheet = XLSX.utils.json_to_sheet(out);
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, "Classes");
+  XLSX.writeFile(workbook, "classes.xlsx");
+}
+
+// IMPORT STUDENTS
+function importStudents(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e){
+    const data = new Uint8Array(e.target.result);
+    const workbook = XLSX.read(data, { type: 'array' });
+    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+    const imported = XLSX.utils.sheet_to_json(sheet);
+    const normalized = imported.map(row => ({
+      name: row.name || row.Name || row.NAME || '',
+      reg: row.reg || row.Reg || row.REG || row.RegNo || row.regno || '',
+      yob: row.yob || row.YOB || row.Yob || '',
+      phone: row.phone || row.Phone || row.PHONE || '',
+      className: row.className || row.Class || row.CLASS || row.class || ''
+    }));
+    localStorage.setItem("students", JSON.stringify(normalized));
+    alert("Students imported successfully!");
+    viewStudents();
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// IMPORT MARKS
+function importMarks(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e){
+    const data = new Uint8Array(e.target.result);
+    const workbook = XLSX.read(data, { type:'array' });
+    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+    const imported = XLSX.utils.sheet_to_json(sheet);
+    const normalized = imported.map(row => ({
+      reg: row.reg || row.Reg || row.REG || row.RegNo || row.regno || '',
+      subj: row.subj || row.Subj || row.SUBJ || row.Subject || row.subject || '',
+      mark: row.mark || row.Mark || row.MARK || ''
+    }));
+    localStorage.setItem("marks", JSON.stringify(normalized));
+    alert("Marks imported successfully!");
+    viewMarks();
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// IMPORT CLASSES
+function importClasses(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e){
+    const data = new Uint8Array(e.target.result);
+    const workbook = XLSX.read(data, { type:'array' });
+    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+    const imported = XLSX.utils.sheet_to_json(sheet);
+    const normalized = imported.map(row => row.className || row.Class || row.CLASS || row.class || Object.values(row)[0] || '');
+    localStorage.setItem("classes", JSON.stringify(normalized));
+    alert("Classes imported successfully!");
+    manageClasses();
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// PRINT TABLE
+function printTable(tableId, title){
+  const el = document.getElementById(tableId);
+  if(!el) return alert('Table not found');
+  const table = el.outerHTML;
+  const win = window.open("", "_blank");
+  win.document.write(`
+    <html>
+      <head>
+        <title>${title}</title>
+        <style>
+          body{ font-family: Arial, Helvetica, sans-serif; padding:20px; }
+          h2{ color:#006400; }
+          table { width:100%; border-collapse:collapse; margin-top:10px; }
+          th, td { border:1px solid #006400; padding:8px; text-align:left; }
+          th { background:#228b22; color:white; }
+        </style>
+      </head>
+      <body>
+        <h2>${title}</h2>
+        ${table}
+      </body>
+    </html>
+  `);
+  win.document.close();
+  win.focus();
+  win.print();
+}
+</script>
+</body>
+</html>
